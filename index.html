@@ -142,7 +142,7 @@ body.connecte{background:linear-gradient(160deg,#d6e6ff 0%,#e6e2fb 50%,#d9f3ee 1
         <div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="m9 11 2 2 4-4"/></svg></div>
         <h2>KarRA <small class="auteur">by dr.lirom</small></h2>
         <p lang="en">Passwords are like toothbrushes, don't share 'em!</p>
-        <ul><li>Recherche par numéro de question</li><li>Tableau classé par centaine</li><li>Propose les réponses qui manquent</li></ul>
+        <ul><li>Recherche par numéro de question</li><li>Téléchargement du bot</li><li>Propose les réponses qui manquent</li></ul>
       </aside>
       <form class="carte-login" id="form-login" autocomplete="off">
         <h1>Connexion</h1>
@@ -187,7 +187,7 @@ body.connecte{background:linear-gradient(160deg,#d6e6ff 0%,#e6e2fb 50%,#d9f3ee 1
 
     <div class="onglets" role="tablist">
       <button role="tab" id="t-rech" aria-selected="true" aria-controls="v-rech">Recherche</button>
-      <button role="tab" id="t-tab" aria-selected="false" aria-controls="v-tab">Tableau</button>
+      <button role="tab" id="t-bot" aria-selected="false" aria-controls="v-bot">Bot</button>
       <button role="tab" id="t-adm" aria-selected="false" aria-controls="v-adm" hidden>Admin</button>
     </div>
 
@@ -201,12 +201,13 @@ body.connecte{background:linear-gradient(160deg,#d6e6ff 0%,#e6e2fb 50%,#d9f3ee 1
       <ul id="suggestions" class="liste"></ul>
     </section>
 
-    <section id="v-tab" role="tabpanel" aria-labelledby="t-tab" hidden>
-      <div class="barre">
-        <select id="centaine" aria-label="Centaine"></select>
-        <label><input type="checkbox" id="seulement"> seulement celles à compléter</label>
+    <section id="v-bot" role="tabpanel" aria-labelledby="t-bot" hidden>
+      <div class="bloc">
+        <h2><span>Télécharger le bot</span></h2>
+        <p>Le bot répond à l'autoévaluation à ta place, à partir des réponses connues.</p>
+        <a class="bouton plein" href="bot.zip" download>Télécharger le bot (.zip)</a>
+        <p class="note">Une fois téléchargé : décompresse le fichier, puis ouvre « Open » (double-clic) pour lancer le bot.</p>
       </div>
-      <div id="tableau"></div>
     </section>
 
     <section id="v-adm" role="tabpanel" aria-labelledby="t-adm" hidden>
@@ -536,7 +537,7 @@ body.connecte{background:linear-gradient(160deg,#d6e6ff 0%,#e6e2fb 50%,#d9f3ee 1
   }
 
   // ════════════ application (recherche + tableau) ════════════
-  var entree, res, sug, groupes;
+  var entree, res, sug;
   function puces(c) { return c.split('').map(function (d) { return '<span class="puce">' + d + '</span>'; }).join(''); }
   function texteRep(c) { return c.split('').join(' '); }
   function majStats() {
@@ -552,7 +553,6 @@ body.connecte{background:linear-gradient(160deg,#d6e6ff 0%,#e6e2fb 50%,#d9f3ee 1
     $('#moi').textContent = S.user.id + '@' + (S.user.admin ? 'admin' : 'membre');
     $('#t-adm').hidden = !S.user.admin; $('#com-bouton').hidden = S.user.admin;
     $('#login').hidden = true; $('#app').hidden = false; document.body.classList.add('connecte');
-    prepTableau();
     montrer('rech');
     var depart = chiffres(location.hash);
     rechercher(depart);
@@ -569,7 +569,7 @@ body.connecte{background:linear-gradient(160deg,#d6e6ff 0%,#e6e2fb 50%,#d9f3ee 1
     if (S && S.user && S.user.admin && S.modifs > 0 && !S.exporte && !confirm('Des changements ne sont pas publiés. Quitter quand même ?')) return;
     if (S && S.minuteur) clearInterval(S.minuteur);
     S = null; $('#app').hidden = true; $('#login').hidden = false; document.body.classList.remove('connecte');
-    $('#liste-props').textContent = ''; $('#liste-coms').textContent = ''; $('#com-boite').hidden = true; $('#com-texte').value = ''; mot($('#com-msg'), '', ''); mot($('#pr-msg'), '', ''); res.innerHTML = ''; sug.innerHTML = ''; $('#tableau').innerHTML = ''; entree.value = '';
+    $('#liste-props').textContent = ''; $('#liste-coms').textContent = ''; $('#com-boite').hidden = true; $('#com-texte').value = ''; mot($('#com-msg'), '', ''); mot($('#pr-msg'), '', ''); res.innerHTML = ''; sug.innerHTML = ''; entree.value = '';
     ['#a-id', '#a-mdp', '#m-mdp', '#dm-coller'].forEach(function (s) { $(s).value = ''; });
     $('#a-invit').textContent = ''; $('#a-invit').hidden = true; $('#a-copie').hidden = true;
     $('#liste-demandes').textContent = ''; $('#t-adm').textContent = 'Admin'; $('#t-adm').classList.remove('alerte');
@@ -621,7 +621,6 @@ body.connecte{background:linear-gradient(160deg,#d6e6ff 0%,#e6e2fb 50%,#d9f3ee 1
     S.Q.set(n, { c: c, hp: ancien ? ancien.hp : true });
     var d = new Date(); S.D.maj = ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
     S.donneesSales = true; note(); majStats(); majStatutPub();
-    $('#tableau').innerHTML = ''; prepTableau();
   }
   function sauverReponse(n, brut) {
     if (!S || !S.user.admin) return;
@@ -656,39 +655,10 @@ body.connecte{background:linear-gradient(160deg,#d6e6ff 0%,#e6e2fb 50%,#d9f3ee 1
       return '<li><button type="button" data-n="' + k + '"><b>' + k + '</b><span class="r' + (c ? '' : ' inconnue') + '">' + (c ? texteRep(c) : 'pas relevée') + '</span></button></li>';
     }).join('') + (ids.length > 30 ? '<li class="aide-debut">… et ' + (ids.length - 30) + ' autres : continue de taper.</li>' : '');
   }
-  function prepTableau() {
-    groupes = new Map();
-    var tri = Array.from(S.Q.keys()).sort(function (a, b) { return a - b; });
-    tri.filter(function (n) { return !S.Q.get(n).hp; }).forEach(function (n) {
-      var g = String(Math.floor(n / 100) * 100); if (!groupes.has(g)) groupes.set(g, []); groupes.get(g).push(n);
-    });
-    var hg = tri.filter(function (n) { return S.Q.get(n).hp; }); if (hg.length) groupes.set('hp', hg);
-    $('#centaine').innerHTML = '<option value="">Toutes les centaines</option>' + Array.from(groupes.keys()).map(function (g) {
-      return '<option value="' + g + '">' + (g === 'hp' ? 'Hors grille' : g + ' à ' + (Number(g) + 99)) + '</option>';
-    }).join('');
-    $('#seulement').checked = false;
-  }
-  function rendreTableau() {
-    if (!S) return;
-    var choix = $('#centaine').value, seul = $('#seulement').checked, html = '';
-    groupes.forEach(function (liste, g) {
-      if (choix && choix !== g) return;
-      var ok = liste.filter(function (n) { return S.Q.get(n).c; }).length;
-      var aff = seul ? liste.filter(function (n) { return !S.Q.get(n).c; }) : liste;
-      if (!aff.length) return;
-      html += '<div class="groupe"><h2>' + (g === 'hp' ? 'Hors grille' : g + ' à ' + (Number(g) + 99)) + '<small>' + ok + ' / ' + liste.length + ' relevées</small></h2><div class="grille">' +
-        aff.map(function (n) {
-          var c = S.Q.get(n).c;
-          return '<button type="button" class="case' + (c ? '' : ' inconnue') + '" data-n="' + n + '"><b>' + n + '</b><span class="r">' + (c ? texteRep(c) : '?') + '</span></button>';
-        }).join('') + '</div></div>';
-    });
-    $('#tableau').innerHTML = html || '<p class="aide-debut">Rien à afficher ici.</p>';
-  }
   function montrer(nom) {
-    ['rech', 'tab', 'adm'].forEach(function (n) {
+    ['rech', 'bot', 'adm'].forEach(function (n) {
       $('#v-' + n).hidden = n !== nom; $('#t-' + n).setAttribute('aria-selected', n === nom ? 'true' : 'false');
     });
-    if (nom === 'tab' && !$('#tableau').children.length) rendreTableau();
     if (nom === 'adm') { rendreAdmin(); fetchDemandes(true); }
   }
 
@@ -704,7 +674,7 @@ body.connecte{background:linear-gradient(160deg,#d6e6ff 0%,#e6e2fb 50%,#d9f3ee 1
     var b = document.createElement('button'); b.type = 'button'; b.className = 'bouton petit ' + (classe || ''); b.textContent = texte;
     b.addEventListener('click', function () { fn(b); }); return b;
   }
-  function rendreAdmin() {
+    function rendreAdmin() {
     if (!S || !S.user.admin) return;
     var tb = $('#liste-membres'); tb.textContent = '';
     S.acces.membres.slice().sort(function (a, b) { return (b.admin ? 1 : 0) - (a.admin ? 1 : 0) || a.id.localeCompare(b.id); }).forEach(function (m) {
@@ -1055,11 +1025,8 @@ body.connecte{background:linear-gradient(160deg,#d6e6ff 0%,#e6e2fb 50%,#d9f3ee 1
   res.addEventListener('submit', function (ev) { if (ev.target.id !== 'form-edit') return; ev.preventDefault(); sauverReponse(Number(ev.target.dataset.n), $('#ed-rep').value); });
   sug.addEventListener('click', function (ev) { var b = ev.target.closest('button[data-n]'); if (b) { rechercher(b.dataset.n); entree.focus(); } });
   $('#t-rech').addEventListener('click', function () { montrer('rech'); });
-  $('#t-tab').addEventListener('click', function () { montrer('tab'); });
+  $('#t-bot').addEventListener('click', function () { montrer('bot'); });
   $('#t-adm').addEventListener('click', function () { montrer('adm'); });
-  $('#centaine').addEventListener('change', rendreTableau);
-  $('#seulement').addEventListener('change', rendreTableau);
-  $('#tableau').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-n]'); if (b) { montrer('rech'); rechercher(b.dataset.n); window.scrollTo(0, 0); } });
   $('#form-ajout').addEventListener('submit', ajouterMembre);
   $('#a-gen').addEventListener('click', function () { $('#a-mdp').value = mdpAlea(); });
   $('#a-copie').addEventListener('click', function () {
